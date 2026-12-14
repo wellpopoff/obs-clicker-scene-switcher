@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# PyInstaller
+build/
+dist/
+*.spec
+
+# Local files and backups
+*.bak-*
+tmp/
+*.log
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store

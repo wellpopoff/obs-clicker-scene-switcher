@@ -1,0 +1,5 @@
+-r requirements-build.txt
+
+# Developer tools
+websocket-client>=1.8
+pyflakes>=3.2
