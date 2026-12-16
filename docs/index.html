@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OBS Clicker Scene Switcher — переключение сцен OBS кликером-презентером</title>
+  <meta name="description" content="OBS Clicker Scene Switcher — Lua-скрипт и установщик для OBS Studio: переключение сцен вперёд и назад кнопками PageDown и PageUp с презентера или кликера.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="OBS Clicker Scene Switcher — сцены OBS с кликера">
+  <meta property="og:description" content="Lua-скрипт для OBS и Windows-установщик: переключение сцен кликером-презентером, поддержка портативного OBS, всех коллекций сцен и резервных копий.">
+  <meta property="og:url" content="https://wellpopoff.github.io/obs-clicker-scene-switcher/">
+  <link rel="icon" href="images/logo.png" type="image/png">
+  <style>
+    :root {
+      --bg: #080d0b;
+      --bg-soft: #0f1814;
+      --panel: #101815;
+      --panel-2: #16211c;
+      --border: #273b32;
+      --text: #e8f2ed;
+      --muted: #8fa69b;
+      --accent: #4ade80;
+      --accent-2: #a7f3d0;
+      --accent-ink: #04150d;
+      --radius: 16px;
+      --shadow: 0 24px 60px rgb(0 0 0 / 45%);
+      --max: 1120px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+      font-size: 17px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    img { max-width: 100%; height: auto; display: block; }
+
+    code {
+      font-family: "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+      font-size: 0.9em;
+      background: rgb(74 222 128 / 10%);
+      border: 1px solid rgb(74 222 128 / 22%);
+      border-radius: 6px;
+      padding: 0.1em 0.38em;
+      color: #c9f5dc;
+    }
+
+    .wrap {
+      width: min(100% - 40px, var(--max));
+      margin-inline: auto;
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgb(8 13 11 / 86%);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 64px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: 0.01em;
+    }
+
+    .brand:hover { text-decoration: none; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 22px;
+      font-size: 0.95rem;
+    }
+
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    main { overflow: clip; }
+
+    section { padding: 74px 0; }
+
+    .hero {
+      padding: 46px 0 70px;
+      background:
+        radial-gradient(900px 480px at 82% 8%, rgb(74 222 128 / 16%), transparent 65%),
+        radial-gradient(700px 420px at 0% 30%, rgb(167 243 208 / 8%), transparent 60%);
+    }
+
+    .hero-single { max-width: 840px; }
+
+    .eyebrow {
+      margin: 0 0 14px;
+      color: var(--accent-2);
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0 0 20px;
+      font-size: clamp(2.15rem, 5vw, 3.6rem);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    h1 .name { color: var(--accent); }
+
+    .lead {
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 1.12rem;
+      max-width: 62ch;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 10px 20px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel-2);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.98rem;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:hover {
+      text-decoration: none;
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+
+    .btn.primary {
+      background: linear-gradient(180deg, #6ee7a8, #22c77a);
+      border-color: #6ee7a8;
+      color: var(--accent-ink);
+    }
+
+    .btn.primary:hover { border-color: #a7f3d0; }
+
+    .hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .section-head {
+      max-width: 68ch;
+      margin-bottom: 34px;
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      padding: 24px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, var(--panel), var(--bg-soft));
+    }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 1.1rem;
+      line-height: 1.35;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.97rem;
+    }
+
+    .start-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      padding: 26px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--panel);
+    }
+
+    .panel h3 {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+    }
+
+    ol.steps {
+      margin: 0;
+      padding-left: 1.3em;
+      color: var(--muted);
+    }
+
+    ol.steps li { margin-bottom: 8px; }
+    ol.steps li:last-child { margin-bottom: 0; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      padding: 7px 0;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid rgb(39 59 50 / 70%);
+    }
+
+    tr:last-child td { border-bottom: 0; }
+    th { color: var(--muted); font-weight: 600; }
+    td:first-child { white-space: nowrap; padding-right: 14px; width: 46%; }
+    td { color: var(--muted); }
+
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .download-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 26px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, var(--panel), var(--bg-soft));
+    }
+
+    .download-card h3 { margin: 0; font-size: 1.18rem; }
+    .download-card p { margin: 0; color: var(--muted); font-size: 0.97rem; }
+    .download-card .btn { margin-top: auto; }
+    .download-card .spacer { flex: 1; }
+
+    .note {
+      margin: 0;
+      padding: 18px 22px;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 12px;
+      background: var(--bg-soft);
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .note strong { color: var(--text); }
+
+    .docs-links {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px 22px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .docs-links a {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .docs-links a::before {
+      content: "→";
+      color: var(--accent);
+    }
+
+    .site-footer {
+      padding: 34px 0 46px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .footer-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px 28px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+    }
+
+    @media (max-width: 860px) {
+      .start-grid { grid-template-columns: 1fr; }
+      .docs-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .nav-links { display: none; }
+    }
+
+    @media (max-width: 620px) {
+      body { font-size: 16px; }
+      section { padding: 54px 0; }
+      .cards, .download-grid, .docs-links { grid-template-columns: 1fr; }
+      .panel, .card, .download-card { padding: 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="#top">
+        <img src="images/logo.png" alt="" width="32" height="32">
+        <span>OBS Clicker</span>
+      </a>
+      <nav class="nav-links" aria-label="Разделы страницы">
+        <a href="#features">Возможности</a>
+        <a href="#start">Быстрый старт</a>
+        <a href="#install">Установка</a>
+        <a href="#docs">Документация</a>
+        <a href="https://github.com/wellpopoff/obs-clicker-scene-switcher" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap hero-single">
+        <p class="eyebrow">Windows 10/11 · OBS Studio · лицензия MIT</p>
+        <h1><span class="name">OBS Clicker Scene Switcher</span> — сцены OBS с кликера</h1>
+        <p class="lead">
+          Переключайте сцены OBS Studio кликером-презентером: вперёд — PageDown,
+          назад — PageUp. Сцены листаются по кругу в порядке списка. Lua-скрипт для
+          OBS и Windows-установщик, который сам находит конфиг и прописывает скрипт
+          в выбранные коллекции сцен.
+        </p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/wellpopoff/obs-clicker-scene-switcher/releases/latest/download/OBS-Clicker-Setup.exe">Скачать установщик</a>
+          <a class="btn" href="https://github.com/wellpopoff/obs-clicker-scene-switcher/blob/main/src/obs-scene-cycle.lua">Lua-скрипт</a>
+        </div>
+        <p class="hint">Версия 1.1.0 · Windows 10/11 · OBS Studio с поддержкой Lua (проверено на 33.0.3) · <a href="https://github.com/wellpopoff/obs-clicker-scene-switcher/releases">все релизы</a></p>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Возможности</h2>
+          <p>Переключение сцен презентером без скриптов вручную и лишних настроек.</p>
+        </div>
+        <div class="cards">
+          <article class="card">
+            <h3>Переключение сцен по кругу</h3>
+            <p>
+              Следующая и предыдущая сцена; переход по кругу в порядке списка сцен.
+              Вперёд — <code>PageDown</code>, назад — <code>PageUp</code>.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Работает без фокуса OBS</h3>
+            <p>
+              Сцены переключаются, даже когда окно OBS Studio не в фокусе — можно
+              работать в другом приложении.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Учитывает текущую сцену</h3>
+            <p>
+              После ручного переключения скрипт продолжает с выбранной сцены, а не
+              сбрасывает порядок.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Студийный режим</h3>
+            <p>
+              Поддерживается студийный режим OBS — переключается сцена Program.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Гибкие привязки</h3>
+            <p>
+              Кнопки можно поменять в OBS: <strong>Настройки → Горячие клавиши</strong>.
+              Привязки хранятся в настройках скрипта внутри коллекции сцен.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Умный установщик</h3>
+            <p>
+              Находит конфиг OBS (включая нестандартные пути <code>[Locations]</code>),
+              поддерживает портативный OBS, ставит в одну или все коллекции сцен,
+              делает резервные копии <code>*.json.bak-…</code>, не создаёт дублей и не
+              сбрасывает ваши перепривязки; умеет удалять скрипт.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Две части решения</h3>
+            <p>
+              Lua-скрипт для OBS регистрирует горячие клавиши и переключает сцены, а
+              установщик ставит скрипт в конфиг OBS и прописывает его в коллекции сцен.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Проверка клавиш кликера</h3>
+            <p>
+              Если кликер отправляет другие клавиши, инструмент
+              <code>tools/key-tester.ps1</code> поможет их определить — затем привяжите
+              их вручную в настройках горячих клавиш OBS.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="start">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Быстрый старт</h2>
+          <p>Установка через установщик или ручное подключение Lua-скрипта.</p>
+        </div>
+        <div class="start-grid">
+          <div class="panel">
+            <h3>Первые шаги</h3>
+            <ol class="steps">
+              <li>Скачайте <code>OBS-Clicker-Setup.exe</code> из раздела релизов.</li>
+              <li>Полностью закройте OBS (если свёрнут в трей — правый клик по значку → «Выход»).</li>
+              <li>Запустите установщик, выберите коллекцию сцен (или «Во все коллекции сцен») и нажмите «Установить».</li>
+              <li>Запустите OBS и проверьте кнопки кликера.</li>
+            </ol>
+          </div>
+          <div class="panel">
+            <h3>Ручная установка</h3>
+            <ol class="steps">
+              <li>В OBS откройте <strong>Инструменты → Скрипты</strong>.</li>
+              <li>Нажмите <code>+</code> и выберите <code>src/obs-scene-cycle.lua</code>.</li>
+              <li>Откройте <strong>Настройки → Горячие клавиши</strong> и привяжите «Кликер: следующая сцена» → <code>PageDown</code>, «Кликер: предыдущая сцена» → <code>PageUp</code>.</li>
+              <li>Нажмите <strong>ОК</strong>.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Установка</h2>
+          <p>Готовый установщик для Windows или подключение скрипта вручную.</p>
+        </div>
+        <div class="download-grid">
+          <article class="download-card">
+            <h3>Установщик для Windows</h3>
+            <p><code>OBS-Clicker-Setup.exe</code></p>
+            <p>
+              Находит конфиг OBS, поддерживает портативный OBS, делает резервные
+              копии и не сбрасывает ваши перепривязки. Требуется Windows 10/11.
+            </p>
+            <div class="spacer"></div>
+            <a class="btn primary" href="https://github.com/wellpopoff/obs-clicker-scene-switcher/releases/latest/download/OBS-Clicker-Setup.exe">Скачать установщик</a>
+          </article>
+          <article class="download-card">
+            <h3>Lua-скрипт вручную</h3>
+            <p><code>src/obs-scene-cycle.lua</code></p>
+            <p>
+              Если не хотите запускать установщик: подключите скрипт через
+              <strong>Инструменты → Скрипты</strong> и назначьте горячие клавиши вручную.
+            </p>
+            <div class="spacer"></div>
+            <a class="btn" href="https://github.com/wellpopoff/obs-clicker-scene-switcher/blob/main/src/obs-scene-cycle.lua">Открыть скрипт</a>
+          </article>
+        </div>
+        <p class="note">
+          <strong>Файл установщика не подписан цифровой подписью:</strong> SmartScreen
+          может показать «Windows protected your PC» — выберите «Подробнее» →
+          «Всё равно запустить». Требуется OBS Studio с поддержкой Lua-скриптов
+          (проверено на 33.0.3) и кликер, отправляющий <code>PageDown</code>/<code>PageUp</code>.
+          Пока OBS запущен, обычные клавиши <code>PageUp</code>/<code>PageDown</code> на
+          клавиатуре тоже переключают сцены — OBS не различает источник клавиши.
+        </p>
+      </div>
+    </section>
+
+    <section id="docs">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Документация</h2>
+          <p>Описание, руководство, сборка и подготовка релиза.</p>
+        </div>
+        <ul class="docs-links">
+          <li><a href="https://github.com/wellpopoff/obs-clicker-scene-switcher/blob/main/README.md">README (RU)</a></li>
+          <li><a href="https://github.com/wellpopoff/obs-clicker-scene-switcher/blob/main/README.en.md">README (EN)</a></li>
+          <li><a href="https://github.com/wellpopoff/obs-clicker-scene-switcher/blob/main/docs/USAGE.md">Руководство пользователя</a></li>
+          <li><a href="https://github.com/wellpopoff/obs-clicker-scene-switcher/blob/main/docs/BUILD.md">Сборка из исходников</a></li>
+          <li><a href="https://github.com/wellpopoff/obs-clicker-scene-switcher/blob/main/docs/RELEASE.md">Подготовка релиза</a></li>
+          <li><a href="https://github.com/wellpopoff/obs-clicker-scene-switcher/blob/main/CHANGELOG.md">История изменений</a></li>
+          <li><a href="https://github.com/wellpopoff/obs-clicker-scene-switcher/blob/main/CONTRIBUTING.md">Участие в проекте</a></li>
+          <li><a href="https://github.com/wellpopoff/obs-clicker-scene-switcher/blob/main/LICENSE">Лицензия</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <p style="margin: 0; max-width: 62ch;">
+        Код OBS Clicker Scene Switcher распространяется по лицензии MIT.
+        Код и документация частично подготовлены с помощью ИИ под управлением
+        и проверкой автора.
+      </p>
+      <div class="footer-links">
+        <a href="https://github.com/wellpopoff/obs-clicker-scene-switcher" rel="noopener">GitHub</a>
+        <a href="https://github.com/wellpopoff/obs-clicker-scene-switcher/releases" rel="noopener">Релизы</a>
+        <a href="https://github.com/wellpopoff/obs-clicker-scene-switcher/issues" rel="noopener">Сообщить об ошибке</a>
+        <a href="https://github.com/wellpopoff/obs-clicker-scene-switcher/blob/main/LICENSE" rel="noopener">Лицензия</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
